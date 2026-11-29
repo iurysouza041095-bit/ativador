@@ -2,5 +2,5 @@
   "latestVersionCode": 12,
   "latestVersionName": 1.6,
   "apkUrl": "https://github.com/iurysouza041095-bit/ativador/releases/download/app/app-release.apk",
-  "changelog": "Remote Manager com upload/download funcionando, acesso aos arquivos da pasta 0, EXTRAIR CONFIG e demais correções."
+  "changelog": "○Gerenciador Remoto\n○Envio e download de arquivos\n○Extração de configuração"
 }
