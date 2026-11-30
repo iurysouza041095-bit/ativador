@@ -1,6 +1,6 @@
 {
-  "latestVersionCode": 19,
-  "latestVersionName": 1.14,
+  "latestVersionCode": 20,
+  "latestVersionName": 1.15,
   "apkUrl": "https://github.com/iurysouza041095-bit/ativador/releases/download/app/app-release.apk",
-  "changelog": "○PINs e backups em Ativador/Dados (backup sem PINs)"
+  "changelog": "○Backup e Limpeza incluem google.wav do system_c"
 }
