@@ -19,19 +19,29 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import androidx.emoji2.text.EmojiCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.ativador_unitvfree.AuthManager
+import com.example.ativador_unitvfree.RemoteManagerState
+import com.example.ativador_unitvfree.RemoteServerService
 import com.example.ativador_unitvfree.data.AppConfig
 import com.example.ativador_unitvfree.ui.MainViewModel
 import com.example.ativador_unitvfree.ui.components.AtivadorScreen
+import com.example.ativador_unitvfree.ui.components.BackupMenuDialog
 import com.example.ativador_unitvfree.ui.components.CleanupConfirmDialog
 import com.example.ativador_unitvfree.ui.components.ConfigSourceDialog
 import com.example.ativador_unitvfree.ui.components.HelpDialog
 import com.example.ativador_unitvfree.ui.components.InstallDialog
 import com.example.ativador_unitvfree.ui.components.PermissionRequestUI
+import com.example.ativador_unitvfree.ui.components.RemoteManagerDialog
+import com.example.ativador_unitvfree.ui.components.RenameConfigDialog
+import com.example.ativador_unitvfree.ui.components.RestoreBackupDialog
 import com.example.ativador_unitvfree.ui.components.SuccessDialog
 import com.example.ativador_unitvfree.ui.components.UpdateDialog
 import com.example.ativador_unitvfree.ui.components.isNetworkAvailable
@@ -58,6 +68,7 @@ class MainActivity : ComponentActivity() {
             Ativador_unitvfreeTheme(darkTheme = isDarkTheme ?: isSystemInDarkTheme) {
                 val viewModel: MainViewModel = viewModel()
                 val uiState by viewModel.uiState.collectAsState()
+                var showRemoteManagerDialog by remember { mutableStateOf(false) }
 
                 // Ações
                 val onThemeToggle: () -> Unit = {
@@ -117,6 +128,36 @@ class MainActivity : ComponentActivity() {
                         onThemeToggle = onThemeToggle,
                         onInstallUnitvFree = { viewModel.showDialog(MainViewModel.DialogType.Install) },
                         onActivate = { viewModel.onActivateRequested() },
+                        onExtractConfig = { viewModel.onExtractConfigRequested() },
+                        onBackup = { viewModel.onBackupRequested() },
+                        onRemoteManager = {
+                            val prefs = getSharedPreferences(
+                                RemoteServerService.PREFS,
+                                Context.MODE_PRIVATE
+                            )
+                            prefs.edit()
+                                .putInt(RemoteServerService.KEY_PORT, 8081)
+                                .putString(AuthManager.KEY_CUSTOM_CODE, "000000")
+                                .apply()
+                            RemoteManagerState.auth(applicationContext).newCode()
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
+                                PackageManager.PERMISSION_GRANTED
+                            ) {
+                                requestPermissions(
+                                    arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+                                    300
+                                )
+                            }
+                            runCatching {
+                                ContextCompat.startForegroundService(
+                                    this@MainActivity,
+                                    Intent(this@MainActivity, RemoteServerService::class.java)
+                                        .setAction(RemoteServerService.ACTION_START)
+                                )
+                            }
+                            showRemoteManagerDialog = true
+                        },
                         onSpecialAccess = { onSpecialAccess() },
                         onDeleteRequest = { viewModel.showDialog(MainViewModel.DialogType.Cleanup) },
                         onExit = { finishAffinity() },
@@ -141,7 +182,7 @@ class MainActivity : ComponentActivity() {
                             onDismiss = { viewModel.dismissAllDialogs() },
                             onUpdate = {
                                 viewModel.dismissAllDialogs()
-                                viewModel.installUnitv(info.apkUrl, "update.apk")
+                                viewModel.installUpdate(info.apkUrl)
                             }
                         )
                     }
@@ -155,9 +196,9 @@ class MainActivity : ComponentActivity() {
                 if (uiState.showInstallDialog) {
                     InstallDialog(
                         onDismiss = { viewModel.dismissAllDialogs() },
-                        onInstallRequest = { versionName, url, fileName ->
+                        onInstallRequest = { version ->
                             viewModel.dismissAllDialogs()
-                            viewModel.installUnitv(url, fileName)
+                            viewModel.installUnitv(version)
                         }
                     )
                 }
@@ -168,6 +209,12 @@ class MainActivity : ComponentActivity() {
                             viewModel.dismissAllDialogs()
                             viewModel.cleanup()
                         }
+                    )
+                }
+                if (uiState.showRenameDialog) {
+                    RenameConfigDialog(
+                        onDismiss = { viewModel.dismissAllDialogs() },
+                        onConfirm = { pinName -> viewModel.extractConfig(pinName) }
                     )
                 }
                 if (uiState.showConfigSourceDialog) {
@@ -183,6 +230,29 @@ class MainActivity : ComponentActivity() {
                         }
                     )
                 }
+                if (uiState.showBackupMenuDialog) {
+                    BackupMenuDialog(
+                        onDismiss = { viewModel.dismissAllDialogs() },
+                        onCreate = {
+                            viewModel.dismissAllDialogs()
+                            viewModel.createBackup()
+                        },
+                        onRestore = { viewModel.onRestoreRequested() }
+                    )
+                }
+                if (uiState.showRestoreDialog) {
+                    RestoreBackupDialog(
+                        backups = uiState.backups,
+                        onDismiss = { viewModel.dismissAllDialogs() },
+                        onRestore = { backup ->
+                            viewModel.dismissAllDialogs()
+                            viewModel.restoreBackup(backup)
+                        }
+                    )
+                }
+                if (showRemoteManagerDialog) {
+                    RemoteManagerDialog(onDismiss = { showRemoteManagerDialog = false })
+                }
             }
         }
     }
@@ -192,9 +262,16 @@ class MainActivity : ComponentActivity() {
         Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
             runCatching {
                 val stack = Log.getStackTraceString(throwable)
-                val file: File = getExternalFilesDir(null)?.let { File(it, "crash.log") } ?: return@runCatching
                 val entry = "\n=== CRASH ${System.currentTimeMillis()} ===\n$stack\n"
-                if (file.exists()) file.appendText(entry) else file.writeText(entry)
+                val files = listOfNotNull(
+                    getExternalFilesDir(null)?.let { File(it, "crash.log") },
+                    File(Environment.getExternalStorageDirectory(), "Download/ativador_crash.log")
+                )
+                files.forEach { file ->
+                    runCatching {
+                        if (file.exists()) file.appendText(entry) else file.writeText(entry)
+                    }
+                }
                 Log.e("AtivadorCrash", "Crash capturado", throwable)
             }
             defaultHandler?.uncaughtException(thread, throwable)

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- Permite tráfego HTTP (cleartext) apenas para o servidor de hospedagem
+         dos APKs da UNITV. As demais conexões seguem a regra padrão (HTTPS). -->
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">dghw.yxmnklqbu.space</domain>
+    </domain-config>
+</network-security-config>

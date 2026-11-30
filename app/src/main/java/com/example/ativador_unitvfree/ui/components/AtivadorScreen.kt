@@ -30,7 +30,6 @@ import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -60,7 +59,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import android.content.Context
@@ -69,22 +68,22 @@ import android.content.res.Configuration
 import android.graphics.Typeface
 import android.widget.Toast
 import com.example.ativador_unitvfree.R
-import com.example.ativador_unitvfree.ui.theme.DeepSpace
-import com.example.ativador_unitvfree.ui.theme.DeepSpace2
-import com.example.ativador_unitvfree.ui.theme.DeepSpace3
-import com.example.ativador_unitvfree.ui.theme.LogSurface
-import com.example.ativador_unitvfree.ui.theme.NeonCyan
-import com.example.ativador_unitvfree.ui.theme.NeonGreen
-import com.example.ativador_unitvfree.ui.theme.NeonMagenta
-import com.example.ativador_unitvfree.ui.theme.NeonMuted
-import com.example.ativador_unitvfree.ui.theme.NeonText
-import com.example.ativador_unitvfree.ui.theme.NeonViolet
+import com.example.ativador_unitvfree.ui.theme.AccentGreen
+import com.example.ativador_unitvfree.ui.theme.AccentRed
+import com.example.ativador_unitvfree.ui.theme.DarkBackground
+import com.example.ativador_unitvfree.ui.theme.DarkSurface
+import com.example.ativador_unitvfree.ui.theme.DarkSurfaceVariant
+import com.example.ativador_unitvfree.ui.theme.PrimaryBlue
+import com.example.ativador_unitvfree.ui.theme.PrimaryTeal
+import com.example.ativador_unitvfree.ui.theme.TextMuted
+import com.example.ativador_unitvfree.ui.theme.TextPrimary
+import com.example.ativador_unitvfree.ui.theme.TextSecondary
 import kotlinx.coroutines.launch
 
 @Composable
 fun Modifier.focusableScale(): Modifier {
     var isFocused by remember { mutableStateOf(false) }
-    val scale by animateFloatAsState(if (isFocused) 1.1f else 1.0f, label = "")
+    val scale by animateFloatAsState(if (isFocused) 1.05f else 1.0f, label = "")
     return this.onFocusChanged { isFocused = it.isFocused }.scale(scale)
 }
 
@@ -93,8 +92,8 @@ fun CustomFontText(
     text: String,
     color: Color,
     modifier: Modifier = Modifier,
-    fontSize: androidx.compose.ui.unit.TextUnit = LocalTextStyle.current.fontSize,
-    glow: Color = Color.Transparent
+    fontSize: androidx.compose.ui.unit.TextUnit = androidx.compose.ui.unit.TextUnit.Unspecified,
+    fontWeight: FontWeight = FontWeight.Normal
 ) {
     val context = LocalContext.current
     val customFontFamily = remember(context) {
@@ -103,15 +102,9 @@ fun CustomFontText(
     Text(
         text = text,
         color = color,
-        style = TextStyle(
-            fontFamily = customFontFamily,
-            fontSize = fontSize,
-            shadow = if (glow != Color.Transparent) {
-                Shadow(color = glow.copy(alpha = 0.8f), offset = Offset.Zero, blurRadius = 24f)
-            } else {
-                Shadow.None
-            }
-        ),
+        fontSize = fontSize,
+        fontWeight = fontWeight,
+        fontFamily = customFontFamily,
         modifier = modifier
     )
 }
@@ -122,38 +115,32 @@ fun AtivadorButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    gradient: List<Color> = listOf(NeonCyan, NeonViolet),
-    neon: Color = NeonCyan
+    containerColor: Color = PrimaryBlue
 ) {
-    val shape = RoundedCornerShape(28.dp)
-    val borderColor = neon.copy(alpha = if (enabled) 0.7f else 0.25f)
-    val glow = if (enabled) Modifier.shadow(18.dp, shape, ambientColor = neon.copy(alpha = 0.45f), spotColor = neon.copy(alpha = 0.45f)) else Modifier
+    val shape = RoundedCornerShape(14.dp)
+    val alpha = if (enabled) 1f else 0.4f
 
     Surface(
         onClick = onClick,
         enabled = enabled,
         modifier = modifier
-            .height(54.dp)
-            .focusableScale()
-            .then(glow),
+            .height(52.dp)
+            .focusableScale(),
         shape = shape,
-        color = Color.Transparent,
-        border = BorderStroke(1.dp, borderColor)
+        color = containerColor.copy(alpha = alpha),
+        border = BorderStroke(1.dp, containerColor.copy(alpha = alpha * 0.5f))
     ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(
-                    Brush.horizontalGradient(gradient.map { it.copy(alpha = if (enabled) 1f else 0.35f) }),
-                    shape
-                )
-                .padding(horizontal = 24.dp, vertical = 12.dp),
+                .padding(horizontal = 8.dp),
             contentAlignment = Alignment.Center
         ) {
-            CustomFontText(
+            Text(
                 text = text,
-                color = if (enabled) Color.White else Color.White.copy(alpha = 0.5f),
-                fontSize = 18.sp
+                color = Color.White.copy(alpha = alpha),
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold
             )
         }
     }
@@ -177,6 +164,9 @@ fun AtivadorScreen(
     onThemeToggle: () -> Unit,
     onInstallUnitvFree: () -> Unit,
     onActivate: () -> Unit,
+    onExtractConfig: () -> Unit,
+    onBackup: () -> Unit,
+    onRemoteManager: () -> Unit,
     onSpecialAccess: () -> Unit,
     onDeleteRequest: () -> Unit,
     onExit: () -> Unit,
@@ -189,55 +179,51 @@ fun AtivadorScreen(
     val context = LocalContext.current
     val logCopiedMessage = stringResource(R.string.log_copied)
 
+    val topBarColor = if (isDarkTheme) DarkSurface else Color(0xFFFFFFFF)
+    val iconColor = if (isDarkTheme) TextSecondary else Color(0xFF475569)
+    val titleColor = if (isDarkTheme) TextPrimary else Color(0xFF0F172A)
+
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(DeepSpace, DeepSpace2, DeepSpace3)))
+            .background(if (isDarkTheme) DarkBackground else Color(0xFFF8FAFC))
     ) {
         Scaffold(
             containerColor = Color.Transparent,
             topBar = {
                 CenterAlignedTopAppBar(
                     colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                        containerColor = Color.Transparent,
-                        titleContentColor = NeonText,
-                        actionIconContentColor = NeonText,
-                        navigationIconContentColor = NeonText
+                        containerColor = topBarColor,
+                        titleContentColor = titleColor,
+                        actionIconContentColor = iconColor,
+                        navigationIconContentColor = iconColor
                     ),
                     title = {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            CustomFontText(
-                                text = "ATIVADOR UNITV FREE",
-                                color = NeonText,
-                                fontSize = 22.sp,
-                                glow = NeonCyan
-                            )
-                            CustomFontText(
-                                text = "CYBER UNITV SYSTEM",
-                                color = NeonCyan.copy(alpha = 0.8f),
-                                fontSize = 9.sp,
-                                glow = NeonCyan
-                            )
-                        }
+                        CustomFontText(
+                            text = "UNITV FREE",
+                            color = titleColor,
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold
+                        )
                     },
                     navigationIcon = {
                         IconButton(onClick = onThemeToggle) {
                             Icon(
                                 if (isDarkTheme) Icons.Outlined.Lightbulb else Icons.Filled.Lightbulb,
                                 contentDescription = stringResource(R.string.mudar_tema),
-                                tint = NeonCyan
+                                tint = iconColor
                             )
                         }
                     },
                     actions = {
                         IconButton(onClick = onDeleteRequest) {
-                            Icon(Icons.Outlined.Delete, contentDescription = stringResource(R.string.delete_all), tint = NeonMagenta)
+                            Icon(Icons.Outlined.Delete, contentDescription = stringResource(R.string.delete_all), tint = AccentRed)
                         }
                         IconButton(onClick = onExit) {
-                            Icon(Icons.AutoMirrored.Outlined.ExitToApp, contentDescription = stringResource(R.string.exit_app), tint = NeonText)
+                            Icon(Icons.AutoMirrored.Outlined.ExitToApp, contentDescription = stringResource(R.string.exit_app), tint = iconColor)
                         }
                         IconButton(onClick = onHelpClick) {
-                            Icon(Icons.AutoMirrored.Outlined.HelpOutline, contentDescription = stringResource(R.string.help), tint = NeonCyan)
+                            Icon(Icons.AutoMirrored.Outlined.HelpOutline, contentDescription = stringResource(R.string.help), tint = iconColor)
                         }
                     }
                 )
@@ -254,55 +240,91 @@ fun AtivadorScreen(
                             AtivadorButton(
                                 stringResource(R.string.install_unitv),
                                 onInstallUnitvFree,
-                                Modifier.wrapContentWidth(),
+                                Modifier.weight(1f),
                                 enabled = !isProcessing
                             )
                             AtivadorButton(
                                 stringResource(R.string.activate_unitv_free),
                                 onActivate,
-                                Modifier.wrapContentWidth(),
+                                Modifier.weight(1f),
                                 enabled = !isProcessing,
-                                gradient = listOf(NeonGreen, NeonCyan),
-                                neon = NeonGreen
+                                containerColor = AccentGreen
+                            )
+                            AtivadorButton(
+                                stringResource(R.string.extract_config),
+                                onExtractConfig,
+                                Modifier.weight(1f),
+                                enabled = !isProcessing,
+                                containerColor = Color(0xFF7C3AED)
+                            )
+                            AtivadorButton(
+                                stringResource(R.string.backup),
+                                onBackup,
+                                Modifier.weight(1f),
+                                enabled = !isProcessing,
+                                containerColor = Color(0xFFF59E0B)
+                            )
+                            AtivadorButton(
+                                stringResource(R.string.remote_manager),
+                                onRemoteManager,
+                                Modifier.weight(1f),
+                                enabled = !isProcessing,
+                                containerColor = Color(0xFF0EA5E9)
                             )
                             AtivadorButton(
                                 stringResource(R.string.permission_request),
                                 onSpecialAccess,
-                                Modifier.wrapContentWidth(),
+                                Modifier.weight(1f),
                                 enabled = !isProcessing,
-                                gradient = listOf(NeonMagenta, NeonViolet),
-                                neon = NeonMagenta
+                                containerColor = PrimaryTeal
                             )
                         }
                     } else {
                         Column(
-                            modifier = Modifier.fillMaxWidth().padding(16.dp),
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
+                            verticalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
                             AtivadorButton(
                                 stringResource(R.string.install_unitv),
                                 onInstallUnitvFree,
-                                Modifier.fillMaxWidth(0.75f),
+                                Modifier.wrapContentWidth(),
                                 enabled = !isProcessing
                             )
-                            Spacer(modifier = Modifier.height(14.dp))
                             AtivadorButton(
                                 stringResource(R.string.activate_unitv_free),
                                 onActivate,
-                                Modifier.fillMaxWidth(0.75f),
+                                Modifier.wrapContentWidth(),
                                 enabled = !isProcessing,
-                                gradient = listOf(NeonGreen, NeonCyan),
-                                neon = NeonGreen
+                                containerColor = AccentGreen
                             )
-                            Spacer(modifier = Modifier.height(14.dp))
+                            AtivadorButton(
+                                stringResource(R.string.extract_config),
+                                onExtractConfig,
+                                Modifier.wrapContentWidth(),
+                                enabled = !isProcessing,
+                                containerColor = Color(0xFF7C3AED)
+                            )
+                            AtivadorButton(
+                                stringResource(R.string.backup),
+                                onBackup,
+                                Modifier.wrapContentWidth(),
+                                enabled = !isProcessing,
+                                containerColor = Color(0xFFF59E0B)
+                            )
+                            AtivadorButton(
+                                stringResource(R.string.remote_manager),
+                                onRemoteManager,
+                                Modifier.wrapContentWidth(),
+                                enabled = !isProcessing,
+                                containerColor = Color(0xFF0EA5E9)
+                            )
                             AtivadorButton(
                                 stringResource(R.string.permission_request),
                                 onSpecialAccess,
-                                Modifier.fillMaxWidth(0.75f),
+                                Modifier.wrapContentWidth(),
                                 enabled = !isProcessing,
-                                gradient = listOf(NeonMagenta, NeonViolet),
-                                neon = NeonMagenta
+                                containerColor = PrimaryTeal
                             )
                         }
                     }
@@ -313,7 +335,10 @@ fun AtivadorScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(bottom = 16.dp)
+                        .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(if (isDarkTheme) DarkSurface else Color(0xFFF1F5F9))
+                        .border(1.dp, if (isDarkTheme) DarkSurfaceVariant else Color(0xFFE2E8F0), RoundedCornerShape(12.dp))
                         .clickable {
                             val fullLog = logMessages.joinToString("\n")
                             if (fullLog.isNotEmpty()) {
@@ -328,15 +353,18 @@ fun AtivadorScreen(
                     LazyColumn(
                         state = listState,
                         modifier = Modifier
-                            .width(if (isLandscape) 420.dp else 320.dp)
-                            .height(if (isLandscape) 44.dp else 72.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(LogSurface)
-                            .border(1.dp, NeonCyan.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
-                            .padding(horizontal = 10.dp, vertical = 6.dp)
+                            .fillMaxWidth()
+                            .height(if (isLandscape) 48.dp else 80.dp)
+                            .padding(horizontal = 12.dp, vertical = 8.dp)
                     ) {
                         items(logMessages) { msg ->
-                            Text(text = msg, color = NeonMuted, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
+                            Text(
+                                text = msg,
+                                color = if (isDarkTheme) TextMuted else Color(0xFF64748B),
+                                fontSize = 11.sp,
+                                fontFamily = FontFamily.Monospace,
+                                lineHeight = 16.sp
+                            )
                         }
                     }
                 }
@@ -350,26 +378,26 @@ fun PermissionRequestUI(onGrantPermissionClick: () -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(DeepSpace, DeepSpace2, DeepSpace3)))
+            .background(DarkBackground)
     ) {
         Column(
             modifier = Modifier.fillMaxSize().padding(24.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            CustomFontText(
+            Text(
                 text = stringResource(R.string.permission_request_text),
-                color = NeonText,
-                fontSize = 18.sp,
-                glow = NeonCyan,
+                color = TextPrimary,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Medium,
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(modifier = Modifier.height(24.dp))
             AtivadorButton(
                 text = stringResource(R.string.grant_permission),
                 onClick = onGrantPermissionClick,
-                modifier = Modifier.fillMaxWidth(0.75f),
-                gradient = listOf(NeonCyan, NeonViolet)
+                modifier = Modifier.fillMaxWidth(0.8f),
+                containerColor = PrimaryBlue
             )
         }
     }

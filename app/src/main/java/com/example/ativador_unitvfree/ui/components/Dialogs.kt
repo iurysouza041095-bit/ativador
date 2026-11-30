@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.focusable
@@ -16,9 +17,14 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -30,6 +36,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.example.ativador_unitvfree.R
 import com.example.ativador_unitvfree.data.AppConfig
+import com.example.ativador_unitvfree.data.BackupEntry
 import com.example.ativador_unitvfree.data.UpdateInfo
 import kotlinx.serialization.json.jsonPrimitive
 
@@ -95,6 +102,12 @@ fun HelpDialog(onDismiss: () -> Unit) {
                 HelpTextItem(stringResource(R.string.help_line_4))
                 Spacer(modifier = Modifier.height(8.dp))
                 HelpTextItem(stringResource(R.string.help_line_5))
+                Spacer(modifier = Modifier.height(8.dp))
+                HelpTextItem(stringResource(R.string.help_line_6))
+                Spacer(modifier = Modifier.height(8.dp))
+                HelpTextItem(stringResource(R.string.help_line_7))
+                Spacer(modifier = Modifier.height(8.dp))
+                HelpTextItem(stringResource(R.string.help_line_8))
             }
         },
         confirmButton = { Button(onClick = onDismiss) { Text(stringResource(R.string.close)) } }
@@ -142,7 +155,70 @@ fun ConfigSourceDialog(onDismiss: () -> Unit, onDownload: () -> Unit, onSelect: 
 }
 
 @Composable
-fun InstallDialog(onDismiss: () -> Unit, onInstallRequest: (versionName: String, url: String, fileName: String) -> Unit) {
+fun BackupMenuDialog(
+    onDismiss: () -> Unit,
+    onCreate: () -> Unit,
+    onRestore: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.backup_menu_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = onCreate, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.backup_create))
+                }
+                Button(onClick = onRestore, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.backup_restore))
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = { Button(onClick = onDismiss) { Text(stringResource(R.string.close)) } }
+    )
+}
+
+@Composable
+fun RestoreBackupDialog(
+    backups: List<BackupEntry>,
+    onDismiss: () -> Unit,
+    onRestore: (BackupEntry) -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.backup_restore_title)) },
+        text = {
+            Column {
+                Text(stringResource(R.string.backup_select))
+                Spacer(modifier = Modifier.height(8.dp))
+                LazyColumn(
+                    modifier = Modifier.heightIn(max = 320.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    items(backups) { backup ->
+                        Button(
+                            onClick = { onRestore(backup) },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column {
+                                Text(backup.name, fontWeight = FontWeight.Bold)
+                                Text(
+                                    "${backup.dateLabel} · ${backup.sizeLabel}",
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = { Button(onClick = onDismiss) { Text(stringResource(R.string.close)) } }
+    )
+}
+
+@Composable
+fun InstallDialog(onDismiss: () -> Unit, onInstallRequest: (AppConfig.UnitvVersion) -> Unit) {
     Dialog(onDismissRequest = onDismiss) {
         Card(modifier = Modifier.fillMaxWidth(0.95f), shape = MaterialTheme.shapes.large) {
             Column(
@@ -154,49 +230,39 @@ fun InstallDialog(onDismiss: () -> Unit, onInstallRequest: (versionName: String,
                     style = MaterialTheme.typography.headlineSmall,
                     modifier = Modifier.padding(bottom = 8.dp)
                 )
-                Box(modifier = Modifier.heightIn(max = 400.dp)) {
-                    LazyColumn {
-                        // Versões base
-                        AppConfig.UNITV_VERSIONS.filter { it.isBase }.forEach { version ->
-                            item {
-                                Button(
-                                    onClick = { onInstallRequest(version.versionName, version.url, version.fileName) },
-                                    modifier = Modifier.fillMaxWidth()
-                                ) { Text(version.versionName) }
-                                Spacer(modifier = Modifier.height(8.dp))
-                            }
-                        }
-                        item {
-                            Text(
-                                stringResource(R.string.install_instructions),
-                                style = MaterialTheme.typography.bodyMedium,
-                                modifier = Modifier.focusable()
-                            )
-                            Spacer(modifier = Modifier.height(16.dp))
-                        }
-                        item {
-                            Text(
-                                stringResource(R.string.update_versions_optional),
-                                style = MaterialTheme.typography.bodyMedium,
-                                modifier = Modifier.focusable()
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                        }
-                        // Versões de atualização
-                        AppConfig.UNITV_VERSIONS.filter { !it.isBase }.forEach { version ->
-                            item {
-                                Button(
-                                    onClick = { onInstallRequest(version.versionName, version.url, version.fileName) },
-                                    modifier = Modifier.fillMaxWidth()
-                                ) { Text(version.versionName) }
-                                Spacer(modifier = Modifier.height(8.dp))
-                            }
-                        }
-                    }
+                AppConfig.UNITV_VERSIONS.forEach { version ->
+                    Button(
+                        onClick = { onInstallRequest(version) },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text(version.versionName) }
+                    Spacer(modifier = Modifier.height(8.dp))
                 }
-                Spacer(modifier = Modifier.height(16.dp))
             }
         }
     }
+}
+
+@Composable
+fun RenameConfigDialog(onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
+    var pin by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.rename_config_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.rename_config_text))
+                OutlinedTextField(
+                    value = pin,
+                    onValueChange = { pin = it },
+                    label = { Text(stringResource(R.string.rename_config_label)) },
+                    suffix = { Text(".config") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = { Button(onClick = { onConfirm(pin) }) { Text(stringResource(R.string.confirm)) } },
+        dismissButton = { Button(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
+    )
 }
 

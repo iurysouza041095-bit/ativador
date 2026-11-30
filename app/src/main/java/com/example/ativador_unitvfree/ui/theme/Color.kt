@@ -2,28 +2,24 @@ package com.example.ativador_unitvfree.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Paleta cyberpunk / neon
-val NeonCyan = Color(0xFF00E5FF)
-val NeonCyanDeep = Color(0xFF0087B8)
-val NeonViolet = Color(0xFF9B4DFF)
-val NeonMagenta = Color(0xFFFF2DCE)
-val NeonGreen = Color(0xFF00FF9D)
-val NeonOrange = Color(0xFFFFB300)
+// Paleta principal - tons sóbrios e elegantes
+val PrimaryBlue = Color(0xFF3B82F6)
+val PrimaryTeal = Color(0xFF14B8A6)
+val AccentGreen = Color(0xFF22C55E)
+val AccentRed = Color(0xFFEF4444)
 
 // Fundos escuros
-val DeepSpace = Color(0xFF050714)
-val DeepSpace2 = Color(0xFF0B0F24)
-val DeepSpace3 = Color(0xFF17092E)
-val SurfaceGlass = Color(0x1600E5FF)
-val LogSurface = Color(0x66050A1E)
+val DarkBackground = Color(0xFF0F1419)
+val DarkSurface = Color(0xFF1A2332)
+val DarkSurfaceVariant = Color(0xFF243044)
 
 // Texto
-val NeonText = Color(0xFFE8FBFF)
-val NeonMuted = Color(0xFF9FB3C8)
+val TextPrimary = Color(0xFFF1F5F9)
+val TextSecondary = Color(0xFF94A3B8)
+val TextMuted = Color(0xFF64748B)
 
 // Variante clara
-val NeonBlueLight = Color(0xFF0072E3)
-val NeonVioletLight = Color(0xFF7B3FE4)
-val NeonMagentaLight = Color(0xFFD81B8C)
-val LightBackground = Color(0xFFF4F8FF)
-val LightOnBackground = Color(0xFF0A1220)
+val LightBackground = Color(0xFFF8FAFC)
+val LightSurface = Color(0xFFFFFFFF)
+val LightOnBackground = Color(0xFF0F172A)
+val LightTextSecondary = Color(0xFF475569)

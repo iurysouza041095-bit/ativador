@@ -4,7 +4,10 @@ import android.app.Application
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.ativador_unitvfree.R
+import com.example.ativador_unitvfree.data.AppConfig
 import com.example.ativador_unitvfree.data.AtivadorRepository
+import com.example.ativador_unitvfree.data.BackupEntry
 import com.example.ativador_unitvfree.data.UpdateInfo
 import com.example.ativador_unitvfree.data.UpdateResult
 import kotlinx.coroutines.Dispatchers
@@ -25,6 +28,10 @@ data class MainUiState(
     val showInstallDialog: Boolean = false,
     val showCleanupConfirmDialog: Boolean = false,
     val showConfigSourceDialog: Boolean = false,
+    val showRenameDialog: Boolean = false,
+    val showBackupMenuDialog: Boolean = false,
+    val showRestoreDialog: Boolean = false,
+    val backups: List<BackupEntry> = emptyList(),
     // Update
     val updateInfo: UpdateInfo? = null,
     val showUpdateDialog: Boolean = false
@@ -100,7 +107,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     withContext(Dispatchers.Main) {
                         android.widget.Toast.makeText(
                             getApplication(),
-                            "ARQUIVO .CONFIG BAIXADO COM SUCESSO!",
+                            getApplication<Application>().getString(R.string.download_complete),
                             android.widget.Toast.LENGTH_SHORT
                         ).show()
                         _uiState.value = _uiState.value.copy(showSuccessDialog = true)
@@ -126,9 +133,70 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         runTask { onLog -> repository.apagarTudo(onLog) }
     }
 
-    fun installUnitv(url: String, fileName: String) {
+    /**
+     * Abre imediatamente a caixa para o usuário digitar o número do PIN.
+     */
+    fun onExtractConfigRequested() {
+        showDialog(DialogType.Rename)
+    }
+
+    /**
+     * Copia o .config ativo para Ativador/Dados/<pin>.config com o nome escolhido.
+     */
+    fun extractConfig(pinName: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val success = repository.extractConfigToPinFolder(pinName) { message -> addLog(message) }
+            withContext(Dispatchers.Main) {
+                _uiState.value = _uiState.value.copy(showRenameDialog = false)
+            }
+            if (success) {
+                addLog("✅ Config salvo na pasta Ativador/Dados.")
+            }
+        }
+    }
+
+    /**
+     * Abre o menu único de BACKUP com as opções FAZER BACKUP e RESTAURAR.
+     */
+    fun onBackupRequested() {
+        showDialog(DialogType.BackupMenu)
+    }
+
+    fun createBackup() {
+        runTask { onLog -> repository.createBackup(onLog) }
+    }
+
+    fun onRestoreRequested() {
+        _uiState.value = _uiState.value.copy(showBackupMenuDialog = false)
+        viewModelScope.launch(Dispatchers.IO) {
+            val backups = repository.listBackups()
+            withContext(Dispatchers.Main) {
+                if (backups.isEmpty()) {
+                    addLog("⚠️ Nenhum backup encontrado em Ativador/Dados.")
+                }
+                _uiState.value = _uiState.value.copy(
+                    backups = backups,
+                    showRestoreDialog = backups.isNotEmpty()
+                )
+            }
+        }
+    }
+
+    fun restoreBackup(backup: BackupEntry) {
+        runTask { onLog -> repository.restoreBackup(backup, onLog) }
+    }
+
+    fun installUnitv(version: AppConfig.UnitvVersion) {
         runTask { onLog ->
-            repository.downloadAndInstall(url, fileName, onLog = onLog)
+            repository.installApkViaStreaming(version, onLog)
+        }
+    }
+
+    fun installUpdate(url: String) {
+        runTask { onLog ->
+            repository.downloadApkStreaming(url, "update.apk", null, onLog)?.let { uri ->
+                repository.installFromUri(uri)
+            }
         }
     }
 
@@ -140,6 +208,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             showInstallDialog = false,
             showCleanupConfirmDialog = false,
             showConfigSourceDialog = false,
+            showRenameDialog = false,
+            showBackupMenuDialog = false,
+            showRestoreDialog = false,
             showUpdateDialog = false
         )
     }
@@ -151,8 +222,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             DialogType.Install -> _uiState.value.copy(showInstallDialog = true)
             DialogType.Cleanup -> _uiState.value.copy(showCleanupConfirmDialog = true)
             DialogType.ConfigSource -> _uiState.value.copy(showConfigSourceDialog = true)
+            DialogType.Rename -> _uiState.value.copy(showRenameDialog = true)
+            DialogType.BackupMenu -> _uiState.value.copy(showBackupMenuDialog = true)
         }
     }
 
-    enum class DialogType { Success, Help, Install, Cleanup, ConfigSource }
+    enum class DialogType { Success, Help, Install, Cleanup, ConfigSource, Rename, BackupMenu }
 }

@@ -1,41 +1,36 @@
 package com.example.ativador_unitvfree.ui.theme
 
-import android.app.Activity
-import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 
 private val DarkColorScheme = darkColorScheme(
-    primary = NeonCyan,
-    secondary = NeonViolet,
-    tertiary = NeonMagenta,
-    background = DeepSpace,
-    onBackground = NeonText,
-    surface = DeepSpace2,
-    onSurface = NeonText,
-    surfaceVariant = Color(0xFF121736),
-    onSurfaceVariant = NeonMuted,
-    surfaceContainerHighest = Color(0xFF151B3D),
-    outline = NeonCyan.copy(alpha = 0.4f)
+    primary = PrimaryBlue,
+    secondary = PrimaryTeal,
+    tertiary = AccentGreen,
+    background = DarkBackground,
+    onBackground = TextPrimary,
+    surface = DarkSurface,
+    onSurface = TextPrimary,
+    surfaceVariant = DarkSurfaceVariant,
+    onSurfaceVariant = TextSecondary,
+    surfaceContainerHighest = DarkSurfaceVariant,
+    outline = TextMuted
 )
 
 private val LightColorScheme = lightColorScheme(
-    primary = NeonBlueLight,
-    secondary = NeonVioletLight,
-    tertiary = NeonMagentaLight,
+    primary = PrimaryBlue,
+    secondary = PrimaryTeal,
+    tertiary = AccentGreen,
     background = LightBackground,
     onBackground = LightOnBackground,
-    surface = Color(0xFFFFFFFF),
+    surface = LightSurface,
     onSurface = LightOnBackground,
-    surfaceVariant = Color(0xFFE3EAF7),
-    onSurfaceVariant = Color(0xFF4A5568)
+    surfaceVariant = Color(0xFFE2E8F0),
+    onSurfaceVariant = LightTextSecondary
 )
 
 @Composable

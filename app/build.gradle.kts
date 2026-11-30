@@ -4,6 +4,14 @@ plugins {
     id("org.jetbrains.kotlin.plugin.serialization")
 }
 
+import java.util.Properties
+import java.io.FileInputStream
+
+val keystoreProperties = Properties().apply {
+    val file = rootProject.file("keystore.properties")
+    if (file.exists()) load(FileInputStream(file))
+}
+
 android {
     namespace = "com.example.ativador_unitvfree"
 
@@ -14,10 +22,21 @@ android {
         applicationId = "com.example.ativador_unitvfree"
         minSdk = 23          // Android 6.0 (Marshmallow)
         targetSdk = 36       // otimizado para versões atuais
-        versionCode = 6
-        versionName = "1.0"
+        versionCode = 19
+        versionName = "1.14"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    signingConfigs {
+        if (keystoreProperties["storeFile"] != null) {
+            create("release") {
+                storeFile = rootProject.file(keystoreProperties["storeFile"] as String)
+                storePassword = keystoreProperties["storePassword"] as String
+                keyAlias = keystoreProperties["keyAlias"] as String
+                keyPassword = keystoreProperties["keyPassword"] as String
+            }
+        }
     }
 
     buildTypes {
@@ -27,6 +46,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            signingConfig = signingConfigs.findByName("release")
         }
     }
 
@@ -63,6 +83,9 @@ dependencies {
 
     // Dependência para emojis
     implementation("androidx.emoji2:emoji2:1.6.0")
+
+    // OneSignal para notificações push
+    implementation(libs.onesignal)
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
