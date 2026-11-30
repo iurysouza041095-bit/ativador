@@ -1,6 +1,6 @@
 {
-  "latestVersionCode": 13,
-  "latestVersionName": 1.7,
-  "apkUrl": "https://github.com/iurysouza041095-bit/ativador/releases/download/app/app-release.apk",
-  "changelog": "○Gerenciador Remoto\n○Envio e download de arquivos\n○Exclusão de arquivos\n○Extração de configuração"
-}
+    "latestVersionCode": 14,
+    "latestVersionName": 1.8,
+    "apkUrl": "https://github.com/iurysouza041095-bit/ativador/releases/download/app/app-release.apk",
+    "changelog": " Correção do último update"
+  }
