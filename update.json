@@ -1,6 +1,6 @@
 {
-  "latestVersionCode": 20,
-  "latestVersionName": 1.15,
+  "latestVersionCode": 21,
+  "latestVersionName": 1.16,
   "apkUrl": "https://github.com/iurysouza041095-bit/ativador/releases/download/app/app-release.apk",
-  "changelog": "○Backup e Limpeza incluem google.wav do system_c"
+  "changelog": "○Backup: google.wav salvo como google.bkp; restauração via SAF"
 }
