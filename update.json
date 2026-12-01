@@ -1,6 +1,6 @@
 {
-  "latestVersionCode": 21,
-  "latestVersionName": 1.16,
+  "latestVersionCode": 22,
+  "latestVersionName": 1.17,
   "apkUrl": "https://github.com/iurysouza041095-bit/ativador/releases/download/app/app-release.apk",
-  "changelog": "○Backup: google.wav salvo como google.bkp; restauração via SAF"
+  "changelog": "○Opção de instalação UniTV Free 5.8.0"
 }
